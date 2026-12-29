@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f6f2">
+  <meta name="description" content="로또 당첨번호가 그린 경로로 1~100게임을 뽑고, 내 조합에서 3개 이상 맞을 확률을 확인하세요.">
+  <meta property="og:title" content="그림으로 추정한 로또">
+  <meta property="og:description" content="당첨번호를 선으로 이어 보니 어떤 그림이 나올까? 번호를 뽑고 실제 확률까지 비교해 보세요.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="./src/lotto.ico">
+  <title>그림으로 추정한 로또</title>
+  <link rel="stylesheet" href="./web/style.css">
+  <script type="module" src="./web/app.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a class="brand" href="./"><i aria-hidden="true"></i>LOTTO <b>6/45</b></a>
+    <div class="utilities">
+      <button id="refresh" disabled><svg viewBox="0 0 24 24"><path d="M21 5v6h-6M20.6 11A9 9 0 1 0 19 17"/></svg>최신 회차 확인</button>
+      <button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M4 11v10h16V11"/></svg>공유</button>
+    </div>
+  </header>
+  <p id="notice" role="status" hidden></p>
+  <noscript>번호를 뽑으려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+  <div class="columns">
+    <section class="intro">
+      <h1>그림으로 추정한 <em>로또</em></h1>
+      <p class="subtitle">당첨번호의 합과 홀수 개수를 한 줄로 이어 봤어요.</p>
+      <section class="chart" aria-label="누적 경로 그래프">
+        <div class="chart-head"><strong id="range">기록 불러오는 중…</strong><button id="rangeBtn" disabled>회차 설정 <span>⌄</span></button></div>
+        <div id="rangeBox" hidden>
+          <div><label>시작 회차<input id="first" type="number" inputmode="numeric" min="1" value="1"></label>
+          <label>끝 회차<input id="last" type="number" min="1" inputmode="numeric"></label>
+          <button id="all">전체</button><button id="apply">적용</button></div>
+          <p id="rangeError" role="alert"></p>
+        </div>
+        <svg id="graph" viewBox="0 0 360 200" role="img" aria-label="가로는 번호 합, 세로는 홀수 개수의 누적 편차입니다."></svg>
+        <div class="key"><span>시작점</span><span>마지막 회차</span><button id="replay" disabled>경로 다시 보기 ↻</button></div>
+      </section>
+      <p id="direction"></p>
+    </section>
+    <section class="slip">
+      <div class="options" role="group" aria-label="추첨 방식">
+        <button id="path" aria-pressed="true">경로 추천</button><button id="uniform" aria-pressed="false">균등 무작위</button>
+      </div>
+      <form id="drawForm">
+        <div class="control">
+          <div class="stepper">
+            <button type="button" id="minus" aria-label="한 게임 줄이기">−</button>
+            <label><input id="count" aria-label="게임 수" type="number" value="5" min="1" max="100" inputmode="numeric" required>게임</label>
+            <button type="button" id="plus" aria-label="한 게임 늘리기">+</button>
+          </div>
+          <button id="draw" disabled>번호 뽑기</button>
+        </div>
+        <label class="spread"><input type="checkbox" id="spread"><span>게임 간 번호 겹치지 않게</span><small>2~7게임</small></label>
+      </form>
+      <p class="jackpot" id="jackpot" aria-live="polite"></p>
+      <div class="perforation"></div>
+      <div class="results"><strong id="resultTitle" aria-live="polite">추첨 결과</strong>
+        <button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="14" rx="2"/><path d="M15 5V2H3v14h2"/></svg><span>전체 복사</span></button>
+      </div>
+      <div id="rows" aria-label="추첨한 번호"></div>
+      <textarea id="backup" aria-label="직접 복사할 번호" readonly hidden></textarea>
+      <div id="coverage" aria-live="polite">
+        <div><span>한 게임이라도 3개 이상 일치</span><b id="chance">—</b></div>
+        <p id="comparison"></p>
+      </div>
+    </section>
+    <section class="explain">
+      <h2>확률은 얼마나 오를까?</h2>
+      <div class="answer"><strong>1등 확률 상승폭</strong><b>0%p</b></div>
+      <p>같은 수의 서로 다른 조합이라면 1등 확률은 같습니다. 공정한 추첨에서 한 게임의 1등 확률은 814만 5,060분의 1입니다.</p>
+      <details open>
+        <summary>5게임에서 번호를 분산하면?</summary>
+        <p>5게임 중 하나라도 본번호를 3개 이상 맞힐 확률입니다.</p>
+        <div class="metric"><span>균등 추첨 평균</span><span>11.3624%</span></div>
+        <div class="metric strong"><span>30개 번호 분산</span><span>11.8679%</span></div>
+        <p><b>+0.5056%p</b>만큼 늘어납니다. 여러 게임이 함께 당첨될 가능성은 줄고, 평균 당첨 게임 수는 같습니다.</p>
+      </details>
+      <details>
+        <summary>그림으로 뽑은 번호의 과거 성적은?</summary>
+        <p id="backtest"></p>
+        <p>각 회차 직전의 자료로 한 게임이 본번호를 3개 이상 맞힐 확률을 계산해 평균했습니다. 과거 기록에서 나온 차이가 다음 회차에도 이어진다는 근거는 없습니다.</p>
+      </details>
+      <details>
+        <summary>그림과 계산식 읽는 법</summary>
+        <p>가로축은 본번호 합이 138에서 벗어난 정도, 세로축은 홀수 개수가 평균 3.07개에서 벗어난 정도입니다. 각 편차를 표준편차로 나누고 회차별로 더해 경로를 그립니다.</p>
+        <p>경로 추천은 선택 구간에서 누적 편차가 줄어든 정도에 따라 원점 쪽으로 움직일 조합에 가중치를 줍니다. 균등 무작위는 과거 기록을 쓰지 않습니다. 보너스는 두 방식 모두 제외합니다.</p>
+        <p>표시된 조합 중 하나라도 본번호를 3개 이상 맞히는 경우를 전체 8,145,060가지 중에서 계산합니다. 비교 기준은 서로 다른 조합을 같은 수만큼 균등하게 뽑았을 때의 평균입니다.</p>
+      </details>
+    </section>
+  </div>
+  <footer><span id="latest"></span><nav><a href="https://www.dhlottery.co.kr/lt645/winNumber">당첨 결과</a><a href="https://github.com/rusdldia-png/lotto-path">GitHub</a><a href="https://github.com/rusdldia-png/lotto-path/releases/latest/download/LottoPath.exe">Windows용</a></nav></footer>
+</main>
+</body>
+</html>
