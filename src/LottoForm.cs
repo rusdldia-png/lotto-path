@@ -60,6 +60,8 @@ internal sealed partial class LottoForm : Form
     private readonly Button run = MakeButton("번호 뽑기", true), copy = MakeButton("전체 복사", false);
     private readonly Button refresh = MakeButton("최신 회차 확인", false);
     private readonly TicketList list = new TicketList();
+    private readonly CheckBox spread = new CheckBox { Text = "게임 간 번호 분산 (2~7게임)", Checked = true, Dock = DockStyle.Fill };
+    private readonly CheckBox dots = new CheckBox { Text = "도트 보정 (경로 추천 · 실험용)", Dock = DockStyle.Fill };
     private readonly RandomNumberGenerator random = RandomNumberGenerator.Create();
     private readonly byte[] word = new byte[4];
     private string summary;
@@ -72,11 +74,11 @@ internal sealed partial class LottoForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.None;
         Font = Body;
-        ClientSize = new Size(670, 646);
+        ClientSize = new Size(670, 668);
         MinimumSize = new Size(625, 510);
         BackColor = Background;
         ForeColor = Ink;
-        var page = Column(72, 75, 47, 52, -1, 52, 30);
+        var page = Column(69, 61, 39, 47, 52, -1, 52, 30);
         page.Padding = new Padding(24, 8, 24, 10);
         Controls.Add(page);
 
@@ -108,6 +110,10 @@ internal sealed partial class LottoForm : Form
         fields.Controls.Add(Field("끝 회차", last));
         fields.Controls.Add(Field("게임 수 (1~100)", games, true));
         page.Controls.Add(fields);
+        var options = Row(-1, 289);
+        options.Controls.Add(spread);
+        options.Controls.Add(dots);
+        page.Controls.Add(options);
         var actions = Row(-1, 145);
         run.Font = Bold;
         run.Margin = new Padding(0, 1, 9, 2);
@@ -115,7 +121,7 @@ internal sealed partial class LottoForm : Form
         AcceptButton = run;
         actions.Controls.Add(run);
         var reset = MakeButton("기본값 복원", false);
-        reset.Click += (sender, e) => { mode.SelectedIndex = 0; first.Value = 1; last.Value = model.Draws.Length; games.Value = 5; };
+        reset.Click += (sender, e) => { mode.SelectedIndex = 0; first.Value = 1; last.Value = model.Draws.Length; games.Value = 5; spread.Checked = true; dots.Checked = false; };
         reset.Margin = new Padding(0, 1, 0, 2);
         actions.Controls.Add(reset);
         page.Controls.Add(actions);
@@ -156,6 +162,8 @@ internal sealed partial class LottoForm : Form
     {
         bool path = mode.SelectedIndex == 0;
         first.Enabled = last.Enabled = path;
+        dots.Enabled = path;
+        spread.Enabled = games.Value >= 2 && games.Value <= 7;
         run.Enabled = !path || first.Value <= last.Value;
         run.Text = string.Format("{0}게임 뽑기", games.Value);
         status.Text = !run.Enabled ? "끝 회차를 시작 회차 이상으로 설정해 주세요." : summary;
@@ -175,9 +183,11 @@ internal sealed partial class LottoForm : Form
         int end = path ? (int)last.Value : model.Draws.Length;
         int count = (int)games.Value;
         if (start > end) return;
-        list.SetRows(model.Tickets(path, start, end, count, NextWord));
-        summary = path ? string.Format("경로 추천    ·    {0:N0}~{1:N0}회 기준    ·    {2}게임", start, end, count)
-                       : "균등 무작위    ·    " + count + "게임";
+        bool useSpread = spread.Checked && count >= 2 && count <= 7;
+        bool useDots = path && dots.Checked;
+        list.SetRows(model.Tickets(path, start, end, count, NextWord, useSpread, useDots));
+        summary = (path ? string.Format("경로 {0:N0}~{1:N0}회", start, end) : "균등 무작위") +
+            (useDots ? " · 도트" : "") + (useSpread ? " · 분산" : "") + " · " + count + "게임";
         copy.Text = "전체 복사";
         Changed();
     }

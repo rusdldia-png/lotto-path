@@ -112,7 +112,14 @@ internal sealed class LottoDetails : Form
             result[0], LottoModel.FairPrizeChance, result[1], 6 * LottoModel.NumberChance), LottoForm.Accent);
         pathResult.Font = new Font(LottoForm.Body.FontFamily, 12, FontStyle.Bold);
         page.Controls.Add(pathResult);
-        var note = LottoForm.MakeLabel("전체 회차의 가중 확률을 평균한 값입니다. 이 차이가 다음 추첨에서 유리하다는 근거는 없습니다.", LottoForm.Muted);
+        int near;
+        LottoModel.DotState(model.Path, model.Draws.Length, out near);
+        int far = Enumerable.Range(1, model.Draws.Length).OrderByDescending(i => model.Path[i].Distance).First();
+        var note = LottoForm.MakeLabel(string.Format("도트 보정 시 한 게임의 본번호 3개 이상 일치 확률은 과거 평균 {0:P4}입니다.\r\n" +
+            "전체 경로의 최대 이탈은 {1:N0}회 (거리 {2:F2}), 마지막 점의 반경 1 안에는 과거 지점 {3}개가 있습니다.\r\n" +
+            "도트 보정은 기본 경로에 가중치 10, 주변 각 점의 다음 움직임에 1을 줍니다.\r\n" +
+            "보정 효과는 검증되지 않았습니다. 2~7게임 분산은 게임끼리 같은 번호를 쓰지 않습니다.",
+            model.PathCheck(true)[0], far, model.Path[far].Distance, near), LottoForm.Muted);
         note.TextAlign = ContentAlignment.TopLeft;
         page.Controls.Add(note);
     }

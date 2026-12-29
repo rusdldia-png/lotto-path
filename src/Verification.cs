@@ -25,6 +25,13 @@ internal sealed partial class LottoForm
         Require(LottoModel.Combinations == LottoModel.Choose(45, 6) && LottoModel.PrizeCombinations.Sum() == 194130, "등수별 이론 확률 오류");
         Require(list.Rows.Length == 5 && list.ClientSize.Height >= 291 && !list.VerticalScroll.Visible, "기본 5게임 표시 오류");
         CaptureWindow(this, proof + ".png");
+        Require(list.Rows.SelectMany(row => row).Distinct().Count() == 30, "기본 번호 분산 실패");
+        dots.Checked = true;
+        games.Value = 7;
+        run.PerformClick();
+        Require(list.Rows.SelectMany(row => row).Distinct().Count() == 42 && status.Text.Contains("도트"), "도트 및 분산 실패");
+        Require(Math.Abs(model.PathCheck(true)[0] - .023885158421391317) < 1e-12, "도트 검증 오류");
+        dots.Checked = false;
         for (int m = 0; m <= 1; m++)
         {
             mode.SelectedIndex = m;
@@ -35,6 +42,7 @@ internal sealed partial class LottoForm
                 {
                     run.PerformClick();
                     var rows = list.Rows;
+                    if (size == 5) Require(rows.SelectMany(row => row).Distinct().Count() == 30, "분산 오류");
                     Require(rows.Length == size && rows.All(t => t.Length == 6 && t.Distinct().Count() == 6 &&
                         t.All(v => v >= 1 && v <= 45) && t.SequenceEqual(t.OrderBy(v => v))), "추천 번호 오류");
                     var lines = list.AsText().Split(new[] { Environment.NewLine }, StringSplitOptions.None);

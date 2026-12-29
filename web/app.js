@@ -1,3 +1,4 @@
+import {shape,examplePath,paint,dotState} from './shape.js';
 import {total,winning,path,validate,backtest,tickets,randomCoverage,disjointCoverage} from './model.js';
 const el=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('ko-KR');
@@ -5,39 +6,18 @@ const pct=n=>(100*n).toFixed(4)+'%';
 const delta=n=>(n>0?'+':'')+(100*n).toFixed(4)+'%p';
 const word=n=>String(n).padStart(2,'0');
 const cache='lotto-path-v1-draws';
-let data=[], first=1,last=0,states,weighted=true, result=[],job=0,worker,animation;
+let data=[], first=1,last=0,states,weighted=true, result=[],job=0,worker,summary,ref,refStats,local,pair=true;
 function announce(message){
   el('notice').hidden=!message;el('notice').textContent=message;
 }
 function drawChart(replay=false){
-  const graph=el('graph');
-  const xx=states.map(p=>p.x), yy=states.map(p=>p.y);
-  const xMin=Math.min(...xx),yMin=Math.min(...yy);
-  const dx=Math.max(1,Math.max(...xx)-xMin),dy=Math.max(1,Math.max(...yy)-yMin);
-  const x=v=>+(18+324*(v-xMin)/dx).toFixed(2);
-  const y=v=>+(184-168*(v-yMin)/dy).toFixed(2);
-  const end=states[states.length-1],a=x(0),b=y(0);
-  const parts=['<path d="M0 '+b+'H360 M'+a+' 0V200" stroke="#61808b" stroke-dasharray="4 4"/>'];
-  const colors=['#5484ab','#569ec2','#4db5bf','#51cbb3','#68dcb4','#98e99f','#bbf67d','#cdfc71'];
-  const group=Math.ceil((states.length-1)/colors.length);
-  for(let i=0;i<states.length-1;i+=group){
-    const coords=states.slice(i,i+group+1).map(p=>x(p.x)+','+y(p.y)).join(' ');
-    parts.push('<polyline class="trace" stroke="'+colors[Math.floor(i/group)]+'" points="'+coords+'"/>');
-  }
-  parts.push('<circle cx="'+a+'" cy="'+b+'" r="4.4" fill="white" stroke="#142732" stroke-width="2"/>');
-  parts.push('<g id="endpoint" transform="translate('+x(end.x)+','+y(end.y)+')"><circle r="12" fill="#c7fc75" opacity=".24"/><circle r="6" stroke="#142732" stroke-width="2" fill="#c7fc75"/></g>');
-  graph.innerHTML=parts.join('');
-  if(animation) clearTimeout(animation);
-  if(replay && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const lines=graph.querySelectorAll('.trace');
-    lines.forEach((line,i)=>{
-      const len=line.getTotalLength();
-      if(len>0) line.animate([{strokeDasharray:len+' '+len,strokeDashoffset:len},{strokeDasharray:len+' '+len,strokeDashoffset:0}],
-        {duration:200,delay:i*190,fill:'backwards'});
-    });
-    el('endpoint').style.opacity=0;
-    animation=setTimeout(()=>{el('endpoint').style.opacity=1;},lines.length*190);
-  }
+  paint(el('graph'),states,summary,ref,refStats,pair,replay);
+  const end=el('dots').checked&&weighted?local:states[states.length-1];
+  el('feature').textContent='최대 이탈 '+fmt(first+summary.far-1)+'회'+(summary.neighbors?' · 최다 밀집 '+fmt(first+summary.peak-1)+'회 (주변 '+summary.neighbors+'점)':'');
+  const ids=local.near.map(i=>fmt(first+i-1));
+  el('dotNote').textContent=!weighted?'':ids.length?
+    '현재와 가까운 과거 지점 '+ids.length+'개'+(ids.length<=5?' ('+ids.join(' · ')+'회)':'')+
+    (el('dots').checked?'의 다음 움직임을 반영합니다.':' · 보정 효과는 검증되지 않았습니다.'):'반경 1 이내 과거 점이 없어 기본 경로를 사용합니다.';
   el('range').textContent=fmt(first)+'~'+fmt(last)+'회 누적 경로';
   const bias=[];
   if(Math.abs(end.x)>1e-9) bias.push(end.x>0?'작은 수':'큰 수');
@@ -49,6 +29,8 @@ function setRange(start,stop){
   first=start;last=stop;
   el('first').value=start;el('last').value=stop;
   states=path(data.slice(first-1,last));
+  local=dotState(states);summary=shape(states);
+  ref=examplePath(states.length-1);refStats=shape(ref);
   drawChart();
 }
 function useData(rows){
@@ -57,15 +39,16 @@ function useData(rows){
   el('first').max=el('last').max=data.length;
   el('latest').textContent='동행복권 '+fmt(data.length)+'회까지  ·  '+data[data.length-1][1].replaceAll('-','.');
   setRange(first,follow?data.length:last);
-  const p=backtest(data,first===1&&last===data.length?states:path(data));
-  el('backtest').textContent='1~'+fmt(data.length)+'회 전체에서 경로 추천 '+pct(p)+', 균등 추첨 '+pct(winning/total)+'로 차이는 '+delta(p-winning/total)+'입니다.';
+  const full=first===1&&last===data.length?states:path(data);
+  const p=backtest(data,full), corrected=backtest(data,full.map((_,i)=>dotState(full,i)));
+  el('backtest').textContent='1~'+fmt(data.length)+'회 전체에서 경로 추천 '+pct(p)+', 균등 추첨 '+pct(winning/total)+', 도트 보정 '+pct(corrected)+'입니다. 기본 경로와 균등 추첨의 차이는 '+delta(p-winning/total)+'입니다.';
 }
 function countChanged(){
   const n=el('count').valueAsNumber;
   const valid=Number.isInteger(n)&&n>=1&&n<=100;
   el('minus').disabled=n<=1;el('plus').disabled=n>=100;
   el('spread').disabled=!valid||n<2||n>7;
-  if(el('spread').disabled) el('spread').checked=false;
+  el('dots').disabled=!weighted;
   el('draw').textContent=valid?n+'게임 뽑기':'번호 뽑기';
   el('jackpot').textContent=valid?n+'게임 1등 확률  '+(100*n/total).toFixed(8)+'%  ·  한 게임의 '+n+'배':'1~100 사이의 정수를 입력하세요.';
 }
@@ -100,11 +83,12 @@ function generate(){
   const n=el('count').valueAsNumber;
   if(!data.length||!el('drawForm').reportValidity()) return;
   const spread=el('spread').checked&&!el('spread').disabled;
-  result=tickets(weighted?states[states.length-1]:null,n,spread);
+  const dots=weighted&&el('dots').checked;
+  result=tickets(weighted?(dots?local:states[states.length-1]):null,n,spread);
   el('rows').innerHTML=result.map((row,i)=>'<div class="ticket"><small>'+word(i+1)+'</small>'+
     row.map(v=>'<b class="c'+Math.floor((v-1)/10)+'">'+v+'</b>').join('')+'</div>').join('');
   el('rows').scrollTop=0;
-  el('resultTitle').textContent=(weighted?first+'~'+last+'회 경로':'균등 무작위')+(spread?' · 분산':'')+' · '+n+'게임';
+  el('resultTitle').textContent=(weighted?first+'~'+last+'회 '+(dots?'도트':'경로'):'균등 무작위')+(spread?' · 분산':'')+' · '+n+'게임';
   el('backup').hidden=true;
   el('copy').disabled=false;
   el('copy').querySelector('span').textContent='전체 복사';
@@ -148,7 +132,7 @@ for(const [key,step] of [['minus',-1],['plus',1]]) el(key).onclick=()=>{
 for(const id of ['path','uniform']) el(id).onclick=()=>{
   weighted=id==='path';
   el('path').setAttribute('aria-pressed',weighted);el('uniform').setAttribute('aria-pressed',!weighted);
-  if(states)drawChart();
+  countChanged();if(states)drawChart();
 };
 el('rangeBtn').onclick=()=>{
   const box=el('rangeBox');box.hidden=!box.hidden;el('rangeBtn').setAttribute('aria-expanded',!box.hidden);
@@ -161,6 +145,17 @@ el('apply').onclick=()=>{
     el('rangeError').textContent='1~'+fmt(data.length)+'회 안에서 시작 회차를 끝 회차 이하로 입력하세요.';return;
   }
   setRange(a,b);el('rangeBtn').click();
+};
+el('dots').onchange=()=>drawChart();
+el('compare').onclick=()=>{
+  pair=!pair;
+  el('compare').textContent=pair?'실제만 보기':'나란히 비교';
+  el('resample').disabled=!pair;
+  drawChart();
+};
+el('resample').onclick=()=>{
+  ref=examplePath(states.length-1,crypto.getRandomValues(new Uint32Array(1))[0]||1);
+  refStats=shape(ref);drawChart();
 };
 el('replay').onclick=()=>drawChart(true);
 el('drawForm').onsubmit=e=>{e.preventDefault();generate();};
@@ -179,7 +174,7 @@ async function start(){
     let rows=validate((await r.json()).draws);
     try{const saved=JSON.parse(localStorage.getItem(cache));if(saved&&saved.length>rows.length)rows=validate(saved,rows);}catch{}
     useData(rows);
-    for(const key of ['refresh','rangeBtn','replay','draw'])el(key).disabled=false;
+    for(const key of ['refresh','rangeBtn','replay','draw','compare','resample'])el(key).disabled=false;
     generate();
   }catch{announce('기록을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.');}
 }

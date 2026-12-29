@@ -10,8 +10,8 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="./src/lotto.ico">
   <title>그림으로 추정한 로또</title>
-  <link rel="stylesheet" href="./web/style.css">
-  <script type="module" src="./web/app.js"></script>
+  <link rel="stylesheet" href="./web/style.css?v=2">
+  <script type="module" src="./web/app.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -37,9 +37,18 @@
           <p id="rangeError" role="alert"></p>
         </div>
         <svg id="graph" viewBox="0 0 360 200" role="img" aria-label="가로는 번호 합, 세로는 홀수 개수의 누적 편차입니다."></svg>
-        <div class="key"><span>시작점</span><span>마지막 회차</span><button id="replay" disabled>경로 다시 보기 ↻</button></div>
+        <div class="key"><span>시작</span><span>끝</span><span>최대 이탈</span><span>밀집</span></div>
+        <div class="chart-tools"><button id="compare" disabled>실제만 보기</button><button id="resample" disabled>무작위 변경</button><button id="replay" disabled>다시 그리기</button></div>
       </section>
+      <p id="feature"></p>
       <p id="direction"></p>
+      <details class="research">
+        <summary>실제 경로는 얼마나 좁았을까?</summary>
+        <p>같은 눈금의 두 그림입니다. 오른쪽은 무작위 예시 한 개입니다. 아래 수치는 1~1,256회 전체를 비교한 고정 분석입니다.</p>
+        <p>원점에서 가장 먼 거리는 실제 23.86, 무작위 10만 경로의 중앙값은 55.45였습니다. 실제만큼 좁거나 더 좁은 경로는 377개였습니다. 실제 번호의 순서만 섞었을 때는 1,858개였습니다.</p>
+        <p>12가지 비교를 함께 고려한 보정 p값은 최소 0.091입니다. 장비별 기록이 없어 추첨기 특성으로 단정할 수 없습니다.</p>
+        <p><a href="https://github.com/rusdldia-png/lotto-path/blob/main/analysis/README.md">분석 방법과 결과 보기 ↗</a></p>
+      </details>
     </section>
     <section class="slip">
       <div class="options" role="group" aria-label="추첨 방식">
@@ -54,7 +63,9 @@
           </div>
           <button id="draw" disabled>번호 뽑기</button>
         </div>
-        <label class="spread"><input type="checkbox" id="spread"><span>게임 간 번호 겹치지 않게</span><small>2~7게임</small></label>
+        <label class="spread"><input type="checkbox" id="spread" checked><span>게임 간 번호 겹치지 않게</span><small>2~7게임</small></label>
+        <label class="spread"><input type="checkbox" id="dots"><span>도트 보정</span><small>경로 추천 · 실험용</small></label>
+        <p id="dotNote"></p>
       </form>
       <p class="jackpot" id="jackpot" aria-live="polite"></p>
       <div class="perforation"></div>
@@ -83,6 +94,7 @@
         <summary>그림으로 뽑은 번호의 과거 성적은?</summary>
         <p id="backtest"></p>
         <p>각 회차 직전의 자료로 한 게임이 본번호를 3개 이상 맞힐 확률을 계산해 평균했습니다. 과거 기록에서 나온 차이가 다음 회차에도 이어진다는 근거는 없습니다.</p>
+        <p>실험용 도트 보정은 현재 점에서 표준화 거리 1 안에 있는 과거 점들의 다음 움직임을 반영합니다. 기존 방향에 10, 가까운 점 하나당 1의 가중치를 줍니다. 최대 이탈점과 밀집점은 비교용입니다.</p>
       </details>
       <details>
         <summary>그림과 계산식 읽는 법</summary>

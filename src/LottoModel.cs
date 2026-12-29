@@ -126,40 +126,71 @@ internal sealed class LottoModel
         return suffix;
     }
 
-    public int[][] Tickets(bool pathMode, int first, int last, int count, Func<uint> next)
+    internal static PathPosition DotState(PathPosition[] path, int i, out int neighbors)
     {
-        if (first < 1 || first > last || last > Draws.Length || count < 1 || count > 100)
+        PathPosition end = path[i];
+        double dx = 0, dy = 0;
+        neighbors = 0;
+        for (int j = 1; j < i; j++)
+        {
+            double x = end.X - path[j].X, y = end.Y - path[j].Y;
+            if (x * x + y * y > 1 + 1e-10) continue;
+            neighbors++;
+            dx += path[j + 1].X - path[j].X;
+            dy += path[j + 1].Y - path[j].Y;
+        }
+        if (neighbors == 0) return end;
+        return new PathPosition {
+            X = (10 * end.X * end.ReturnRate - dx) / (10 + neighbors),
+            Y = (10 * end.Y * end.ReturnRate - dy) / (10 + neighbors),
+            ReturnRate = 1
+        };
+    }
+
+    public int[][] Tickets(bool pathMode, int first, int last, int count, Func<uint> next, bool spread = false, bool dots = false)
+    {
+        if (first < 1 || first > last || last > Draws.Length || count < 1 || count > 100 || (spread && count > 7))
             throw new ArgumentOutOfRangeException();
-        var state = first == 1 ? Path[last] : BuildPath(Draws.Skip(first - 1).Take(last - first + 1).Select(d => d.Main)).Last();
-        double[] weights = Weights(state);
+        var route = first == 1 ? Path : BuildPath(Draws.Skip(first - 1).Take(last - first + 1).Select(d => d.Main));
+        int end = last - first + 1, nearby;
+        var state = dots && pathMode ? DotState(route, end, out nearby) : route[end];
+        double[] original = Weights(state), weights = original;
+        int[] pool = Numbers;
         double[][] suffix = SuffixWeights(weights);
         var tickets = new List<int[]>();
         var seen = new HashSet<string>();
         while (tickets.Count < count)
         {
-            int[] row = Recommend(pathMode, next, weights, suffix);
-            if (seen.Add(string.Join(",", row))) tickets.Add(row);
+            int[] row = Recommend(pathMode, next, weights, suffix, pool);
+            if (!seen.Add(string.Join(",", row))) continue;
+            tickets.Add(row);
+            if (spread && tickets.Count < count)
+            {
+                pool = pool.Where(v => !row.Contains(v)).ToArray();
+                weights = pool.Select(v => original[v - 1]).ToArray();
+                suffix = SuffixWeights(weights);
+            }
         }
         return tickets.ToArray();
     }
 
-    private static int[] Recommend(bool pathMode, Func<uint> next, double[] currentWeights, double[][] currentSuffix)
+    private static int[] Recommend(bool pathMode, Func<uint> next, double[] currentWeights, double[][] currentSuffix, int[] pool)
     {
-        if (!pathMode) return SampleUniform(next, 6).OrderBy(number => number).ToArray();
+        if (!pathMode) return SampleUniform(next, 6, pool).OrderBy(number => number).ToArray();
 
         var chosen = new List<int>(6);
         for (int i = 0; i < currentWeights.Length && chosen.Count < 6; i++)
         {
             int remaining = 6 - chosen.Count;
             double include = currentWeights[i] * currentSuffix[i + 1][remaining - 1] / currentSuffix[i][remaining];
-            if (remaining == currentWeights.Length - i || next() / 4294967296.0 < include) chosen.Add(i + 1);
+            if (remaining == currentWeights.Length - i || next() / 4294967296.0 < include) chosen.Add(pool[i]);
         }
         return chosen.ToArray();
     }
 
-    public static int[] SampleUniform(Func<uint> next, int count)
+    public static int[] SampleUniform(Func<uint> next, int count, int[] available = null)
     {
-        int[] pool = (int[])Numbers.Clone();
+        int[] pool = (int[])(available ?? Numbers).Clone();
         for (int i = 0; i < count; i++)
         {
             uint size = (uint)(pool.Length - i);
@@ -191,9 +222,10 @@ internal sealed class LottoModel
         };
     }
 
-    public double[] MatchDistribution(int index)
+    public double[] MatchDistribution(int index, bool dots = false)
     {
-        double[] weights = Weights(Path[index]);
+        int nearby;
+        double[] weights = Weights(dots ? DotState(Path, index, out nearby) : Path[index]);
         double[] hits = EmptyMass(), misses = EmptyMass();
         var actual = new HashSet<int>(Draws[index].Main);
         for (int i = 0; i < weights.Length; i++) AddWeight(actual.Contains(i + 1) ? hits : misses, weights[i]);
@@ -202,12 +234,12 @@ internal sealed class LottoModel
         return mass.Select(value => value / normalizer).ToArray();
     }
 
-    public double[] PathCheck()
+    public double[] PathCheck(bool dots = false)
     {
         double prizes = 0, hits = 0;
         for (int i = 0; i < Draws.Length; i++)
         {
-            double[] distribution = MatchDistribution(i);
+            double[] distribution = MatchDistribution(i, dots);
             prizes += distribution.Skip(3).Sum();
             hits += distribution.Select((probability, k) => probability * k).Sum();
         }

@@ -30,8 +30,8 @@ em{color:var(--teal);font-style:normal}
 .chart-head{font-size:15px}
 .chart button{color:#c2d8da;font-size:13px}
 .chart-head span{color:var(--lime)}
-#graph{display:block;width:100%;height:auto;background-image:radial-gradient(#426069 1px,transparent 1px);background-position:center;background-size:15px 15px}
-#graph .trace{stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#graph{display:block;width:100%;height:auto;background:#112a33}
+#graph .trace{stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .key{justify-content:start;color:#d3e4e4;font-size:12px;gap:15px}
 .key span:before{display:inline-block;content:'';width:8px;height:8px;border-radius:50%;margin-right:6px;background:white}
 .key span+span:before{background:var(--lime)}
@@ -106,3 +106,17 @@ nav a{font-weight:700}
   .slip{padding:11px}.perforation{margin-inline:-11px}.stepper button{width:32px}.stepper label{font-size:13px}
   #coverage>div{flex-wrap:wrap}.subtitle{font-size:13px}.results strong{font-size:13px}#draw{width:45%}.key{gap:8px}
 }
+.key{justify-content:center;gap:18px;min-height:24px}
+.key span:nth-child(3):before{background:#ff9e78}
+.key span:nth-child(4):before{background:#dbabff}
+.chart-tools{display:flex;justify-content:space-between;border-top:1px solid #304650;margin-top:6px}
+.chart-tools button{flex:1}
+#feature{margin-top:10px;font-size:14px;font-weight:bold;color:var(--teal)}
+#direction{margin:3px 0 8px}
+#dotNote{font-size:13px;color:var(--muted);margin:2px 0 8px}
+#dotNote:empty{display:none}
+.spread+.spread{padding-top:3px;min-height:38px}
+.research p{font-size:14px;color:var(--muted);margin-bottom:10px}
+.research a{color:var(--teal);text-decoration:underline}
+.research{margin-bottom:8px}
+@media(max-width:365px){.key{gap:10px}.chart-tools button{font-size:12px}#feature{font-size:13px}.results strong{font-size:12px}}
