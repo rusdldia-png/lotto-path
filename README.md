@@ -4,7 +4,9 @@
 
 당첨번호가 그린 경로를 따라가며 **1~100게임**을 뽑아 보세요. 설치나 로그인 없이 번호를 뽑고, 내 조합에서 한 게임이라도 3개 이상 맞을 확률을 볼 수 있습니다.
 
-<a href="https://rusdldia-png.github.io/lotto-path/"><img src="docs/mobile-qr.png" alt="휴대폰 카메라로 열기" width="148" height="148"></a>
+[![1~1,256회 실제 당첨번호의 누적 경로와 같은 길이의 무작위 추첨 경로를 동일한 축척으로 비교한 그림](docs/path-comparison.png)](https://rusdldia-png.github.io/lotto-path/)
+
+왼쪽은 **실제 당첨번호**, 오른쪽은 **무작위 추첨 예시 한 개**입니다. 같은 축척에서 원점과 가장 먼 거리는 각각 23.86과 41.80이었습니다. [무작위 경로 10만 개와 비교한 결과](analysis/README.md)
 
 ## 확률은 얼마나 오를까?
 
@@ -27,6 +29,8 @@
 **도트 보정**은 현재 위치와 가까운 과거 지점의 다음 움직임을 반영하는 실험 기능입니다. 한 게임의 과거 검증에서 기본 경로보다 성적이 조금 낮아 기본값은 꺼짐입니다. [같은 축척의 경로와 특이점 분석](analysis/README.md)
 
 ## 휴대폰에서 사용하기
+
+<a href="https://rusdldia-png.github.io/lotto-path/"><img src="docs/mobile-qr.png" alt="휴대폰 카메라로 열기" width="148" height="148"></a>
 
 1. [계산기 열기](https://rusdldia-png.github.io/lotto-path/) 또는 위 QR 코드로 접속합니다.
 2. **경로 추천**이나 **균등 무작위**를 고릅니다. 경로 추천에서는 그래프 위 **회차 설정**으로 구간을 바꿀 수 있습니다.
